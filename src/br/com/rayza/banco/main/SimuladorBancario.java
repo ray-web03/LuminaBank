@@ -5,6 +5,11 @@ import br.com.rayza.banco.services.Arquivo;
 import br.com.rayza.banco.services.Banco;
 import br.com.rayza.banco.utils.Dinheiro;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -20,7 +25,7 @@ public class SimuladorBancario {
 
     private void iniciar() {
         try {
-            banco = arquivo.carregar();
+            banco = acessarArquivo("Carregando histórico...", arquivo::carregar);
             while (true) {
                 int opcao = Tela.inicio().abrir();
                 try {
@@ -36,6 +41,38 @@ public class SimuladorBancario {
         }
     }
 
+    private void salvar() throws IOException {
+        acessarArquivo("Salvando histórico...", () -> {
+            arquivo.salvar(banco);
+            return null;
+        });
+    }
+
+    // A janela modal mantém o Swing responsivo e impede outra operação até o fim da gravação.
+    private <T> T acessarArquivo(String mensagem, Callable<T> tarefa) throws IOException {
+        JDialog espera = new JDialog((java.awt.Frame) null, "Lúmina Bank", true);
+        espera.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
+        espera.add(new JLabel(mensagem, JLabel.CENTER));
+        espera.setSize(300, 110);
+        espera.setLocationRelativeTo(null);
+
+        SwingWorker<T, Void> trabalho = new SwingWorker<>() {
+            @Override protected T doInBackground() throws Exception { return tarefa.call(); }
+            @Override protected void done() { espera.dispose(); }
+        };
+        trabalho.execute();
+        espera.setVisible(true);
+        try {
+            return trabalho.get();
+        } catch (InterruptedException erro) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Acesso ao arquivo interrompido.", erro);
+        } catch (ExecutionException erro) {
+            if (erro.getCause() instanceof IOException causa) throw causa;
+            throw new IOException("Falha ao acessar o histórico.", erro.getCause());
+        }
+    }
+
     private void cadastrar() throws IOException {
         String nome = Tela.pedir("Criar conta", "Digite um nome fictício.");
         if (nome == null) return;
@@ -45,7 +82,7 @@ public class SimuladorBancario {
                 "Corrente", "Poupança", "Cancelar");
         if (tipo != 0 && tipo != 1) return;
         Conta nova = banco.cadastrar(nome, chave, tipo == 0 ? "Corrente" : "Poupança");
-        arquivo.salvar(banco);
+        salvar();
         Tela.menu("Conta criada", nova.getNome() + ", anote o número da conta: " + nova.getNumero()
                 + "\nChave Pix: " + nova.getChave() + "\nCódigo de demonstração: 1234", "Concluir");
     }
@@ -77,7 +114,7 @@ public class SimuladorBancario {
         String valor = Tela.pedir(saque ? "Sacar" : "Depositar", "Digite o valor em reais. Exemplo: 25,50.");
         if (valor == null) return;
         banco.operar(acao, atual.getChave(), "", valor, LocalDateTime.now());
-        arquivo.salvar(banco);
+        salvar();
         Tela.menu(saque ? "Saque realizado" : "Depósito realizado",
                 "Saldo disponível: " + Dinheiro.formatar(atual.getSaldo()), "Voltar à conta");
     }
@@ -107,7 +144,7 @@ public class SimuladorBancario {
 
         LocalDateTime agora = LocalDateTime.now();
         banco.operar("PIX", atual.getChave(), destino.getChave(), valor, agora);
-        arquivo.salvar(banco);
+        salvar();
         Tela.pix("Comprovante de Pix simulado", atual, destino, formatado,
                 agora.format(DateTimeFormatter.ofPattern("dd/MM/yyyy  HH:mm:ss"))).abrir();
     }
