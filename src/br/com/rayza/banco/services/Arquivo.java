@@ -27,7 +27,7 @@ public class Arquivo {
                 if (campos[0].equals("CONTA") && campos.length == 4)
                     banco.cadastrar(campos[1], campos[2], campos[3]);
                 else if (campos.length == 5)
-                    banco.operar(campos[0], campos[1], campos[2], campos[3], LocalDateTime.parse(campos[4]));
+                    banco.restaurar(campos[0], campos[1], campos[2], campos[3], LocalDateTime.parse(campos[4]));
                 else throw new IllegalArgumentException();
             }
             banco.buscar("zoe");

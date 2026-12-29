@@ -65,11 +65,19 @@ public abstract class Conta {
     }
 
     public void enviarPix(Conta destino, BigDecimal valor, LocalDateTime data) {
-        // Valide tudo antes de lançar o débito e o crédito.
+        transferir(destino, valor, data, true);
+    }
+
+    void restaurarPix(Historico origem, Conta destino, BigDecimal valor, LocalDateTime data) {
+        if (origem != historico) throw new IllegalArgumentException("Histórico de outro banco.");
+        transferir(destino, valor, data, false);
+    }
+
+    private void transferir(Conta destino, BigDecimal valor, LocalDateTime data, boolean aplicarLimite) {
         if (destino == null || destino == this || destino.historico != historico)
             throw new IllegalArgumentException("Selecione outra conta válida.");
         validarSaida(valor);
-        if (valor.compareTo(limitePix()) > 0)
+        if (aplicarLimite && valor.compareTo(limitePix()) > 0)
             throw new IllegalArgumentException("Valor acima do limite por Pix desta conta.");
         registrar(data, "Pix para " + destino.getNome() + " #" + destino.numero, valor.negate());
         destino.registrar(data, "Pix de " + getNome() + " #" + numero, valor);

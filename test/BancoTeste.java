@@ -68,6 +68,20 @@ public class BancoTeste {
             conferir(copia.getSaldo().equals(conta.getSaldo()) && copia.getExtrato().equals(conta.getExtrato()),
                     "Recuperação de " + conta.getNome());
         }
+        // Simula um Pix autorizado quando o limite da poupança era maior.
+        Files.writeString(dados, "CONTA|Zoe|zoe|Corrente\nCONTA|Theo|theo|Poupança\n"
+                + "DEPOSITO|theo||1200|" + hoje + "\nPIX|theo|zoe|600|" + hoje + "\n");
+        Banco antigo = arquivo.carregar();
+        conferir(antigo.buscar("zoe").getSaldo().equals(Dinheiro.ler("600"))
+                && antigo.buscar("theo").getSaldo().equals(Dinheiro.ler("600")), "Pix histórico acima do limite atual");
+        recusar(() -> antigo.operar("PIX", "theo", "zoe", "600", hoje), "Limite mantido após reabertura");
+        Files.writeString(dados, "PIX|theo|zoe|601|" + hoje, StandardOpenOption.APPEND);
+        try {
+            arquivo.carregar();
+            throw new AssertionError("Pix histórico sem saldo aceito");
+        } catch (java.io.IOException esperado) {
+            conferir(true, "Saldo ainda validado no histórico");
+        }
         Files.writeString(dados,"inválido");
         try {
             arquivo.carregar();

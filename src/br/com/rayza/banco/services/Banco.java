@@ -66,6 +66,15 @@ public class Banco {
         return nova;
     }
 
+    // O limite atual vale para novos envios. O arquivo guarda operações já autorizadas.
+    void restaurar(String acao, String origem, String destino, String entrada, LocalDateTime data) {
+        if ("PIX".equals(acao)) {
+            historico.restaurarPix(buscar(origem), buscar(destino), Dinheiro.ler(entrada), data);
+        } else {
+            operar(acao, origem, destino, entrada, data);
+        }
+    }
+
     // Um Pix gera dois lançamentos, mas apenas uma linha no arquivo.
     public void operar(String acao, String origem, String destino, String entrada, LocalDateTime data) {
         Conta conta = buscar(origem);
