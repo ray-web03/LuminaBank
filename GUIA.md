@@ -1,0 +1,53 @@
+# Entenda o Lúmina Bank
+
+## 1. Onde ficam as contas?
+
+Abra services/Banco.java. Imagine que o banco acabou de abrir e ainda não cadastrou ninguém.
+
+```java
+private final List<Conta> contas = new ArrayList<>();
+```
+
+- List define o que uma lista permite fazer, como adicionar, percorrer e consultar elementos.
+- <Conta> diz ao compilador que os elementos devem ser do tipo Conta ou de uma subclasse.
+- ArrayList é a implementação concreta que cresce conforme você adiciona contas.
+- final mantém a referência à mesma lista. Ainda podemos adicionar elementos com contas.add(nova).
+
+Procure cadastrar. Como o primeiro número é 1001 + contas.size(), com duas contas o próximo número será 1003. Essa regra funciona aqui porque não há exclusão. Se fosse possível remover contas, seria preciso evitar a reutilização de números.
+
+Em buscar, leia o laço como “para cada conta na lista, compare sua chave com a digitada”. O return interrompe a busca no primeiro resultado. Se terminar sem encontrar uma conta, o método lança uma exceção.
+
+## 2. O que acontece quando uma regra falha?
+
+Em Conta.java, localize validarSaida. Um saque de 600 com saldo de 500 chega à comparação valor.compareTo(saldo) > 0. O método lança uma IllegalArgumentException. A chamada de registrar nem chega a acontecer.
+
+Em SimuladorBancario.java, procure o try dentro de entrar. Ele envolve a tentativa de executar a opção. O catch recebe a exceção e mostra a mensagem. Em seguida o while exibe o menu novamente. Uma IOException ao salvar é tratada fora desse menu e encerra a sessão para evitar continuar acumulando alterações sem salvá-las.
+
+Experimento: tente sacar 600 na conta inicial da Zoe. Veja se apareceu uma linha no extrato e explique por quê.
+
+## 3. Como o Pix funciona?
+
+Leia os métodos nesta ordem.
+
+1. SimuladorBancario.pix pede a chave, procura o destinatário e solicita confirmação. Cancelar retorna antes de movimentar dinheiro.
+2. Banco.operar usa Dinheiro.ler para ler o valor decimal. O texto 25,50 vira 25.50, com precisão de centavos.
+3. Conta.enviarPix verifica o destinatário, o saldo e o limite. A regra muda de acordo com o tipo de conta. Assim como Cidadao estende Pessoa no Meu Tempo, ContaCorrente e ContaPoupanca estendem Conta. Cada classe implementa limitePix de um jeito. Isso é polimorfismo.
+4. registrar soma um valor negativo na origem e um positivo no destino. BigDecimal é imutável. Por isso atribuímos o resultado de saldo.add(valor) de volta a saldo.
+5. Cada lado cria uma Movimentacao. Um record reúne os dados de cada lançamento. O saldo registrado naquele instante não muda quando outra operação acontece.
+6. Arquivo.salvar grava os eventos em disco. Arquivo.carregar os repete em ordem para reconstruir as contas na próxima execução. Cada Pix é salvo uma única vez porque a própria transferência cria as duas movimentações.
+
+## 4. Faça uma alteração sua
+
+Em ContaPoupanca.java, altere temporariamente o limite para 300. Entre na conta do Theo e deposite 600. Tente enviar 301 para Zoe e depois 300. Explique por que a primeira transferência foi recusada mesmo havendo saldo. Restaure o limite para 500.
+
+Agora acrescente em BancoTeste.java um teste de Pix de valor zero. Use o teste de Pix negativo como referência e execute novamente. O total deve subir para 24.
+
+## 5. Perguntas para treinar
+
+- Por que há uma lista de contas no Banco e um extrato em cada Conta?
+- Qual a diferença entre cancelar a janela e receber uma exceção?
+- Como você provaria que o Pix não criou dinheiro?
+- Por que o código público 1234 não protege dados reais?
+- Se duas instâncias gravarem o mesmo arquivo, o que pode dar errado?
+
+É uma simulação local para estudar. Em um banco real seriam necessários controles de acesso, armazenamento transacional e controle de concorrência, entre outros requisitos.
