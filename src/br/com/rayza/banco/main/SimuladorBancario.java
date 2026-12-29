@@ -100,7 +100,9 @@ public class SimuladorBancario {
         String valor = Tela.pedir("Valor do Pix", "Para " + destino.getNome() + " • Conta " + destino.getNumero()
                 + "\nDigite o valor em reais. Exemplo: 25,50.");
         if (valor == null) return;
-        String formatado = Dinheiro.formatar(Dinheiro.ler(valor));
+        var quantia = Dinheiro.ler(valor);
+        atual.validarPix(destino, quantia);
+        String formatado = Dinheiro.formatar(quantia);
         if (Tela.pix("Confirmar transferência", atual, destino, formatado, "").abrir() != 0) return;
 
         LocalDateTime agora = LocalDateTime.now();

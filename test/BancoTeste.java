@@ -41,6 +41,12 @@ public class BancoTeste {
         recusar(() -> banco.operar("SAQUE","zoe","","501",hoje), "Saldo insuficiente");
         recusar(() -> banco.operar("DEPOSITO","zoe","","0",hoje), "Zero");
         recusar(() -> banco.operar("PIX","zoe","theo","-5",hoje), "Negativo");
+        recusar(() -> a.validarPix(b, Dinheiro.ler("0,00")), "Pix zero antes da confirmação");
+        recusar(() -> banco.operar("PIX", "zoe", "theo", "0", hoje), "Pix zero na execução");
+        recusar(() -> a.validarPix(b, Dinheiro.ler("501")), "Saldo antes da confirmação");
+        a.validarPix(b, Dinheiro.ler("25,50"));
+        conferir(a.getSaldo().equals(Dinheiro.ler("500")) && b.getExtrato().size() == 1,
+                "Prévia válida sem movimentação");
         recusar(() -> Dinheiro.ler("1.005"), "Casas em excesso");
         recusar(() -> Dinheiro.ler("abc"), "Valor não numérico");
         conferir(antes == banco.getEventos().size() && a.getExtrato().size()==1, "Recusas sem lançamentos");

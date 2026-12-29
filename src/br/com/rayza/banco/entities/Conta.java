@@ -73,12 +73,20 @@ public abstract class Conta {
         transferir(destino, valor, data, false);
     }
 
-    private void transferir(Conta destino, BigDecimal valor, LocalDateTime data, boolean aplicarLimite) {
+    public void validarPix(Conta destino, BigDecimal valor) {
+        validarPix(destino, valor, true);
+    }
+
+    private void validarPix(Conta destino, BigDecimal valor, boolean aplicarLimite) {
         if (destino == null || destino == this || destino.historico != historico)
             throw new IllegalArgumentException("Selecione outra conta válida.");
         validarSaida(valor);
         if (aplicarLimite && valor.compareTo(limitePix()) > 0)
             throw new IllegalArgumentException("Valor acima do limite por Pix desta conta.");
+    }
+
+    private void transferir(Conta destino, BigDecimal valor, LocalDateTime data, boolean aplicarLimite) {
+        validarPix(destino, valor, aplicarLimite);
         registrar(data, "Pix para " + destino.getNome() + " #" + destino.numero, valor.negate());
         destino.registrar(data, "Pix de " + getNome() + " #" + numero, valor);
         gravarEvento("PIX", destino.chave, valor, data);
