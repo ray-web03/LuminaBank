@@ -41,7 +41,7 @@ class BancoTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"9999", ""})
+    @ValueSource(strings = {"9999", "", "abc"})
     void recusaNumeroInexistente(String numero) {
         assertThrows(IllegalArgumentException.class, () -> banco.buscarPorNumero(numero));
     }
@@ -55,7 +55,7 @@ class BancoTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ZOE", "a|b"})
+    @ValueSource(strings = {"ZOE", "a|b", "ab", "1abc", "ábc", "abcdefghijklmnopqrstu"})
     void recusaChaveDuplicadaOuInvalida(String chave) {
         assertThrows(IllegalArgumentException.class, () -> banco.cadastrar("Luna", chave, "Corrente"));
     }
@@ -130,5 +130,49 @@ class BancoTest {
     @Test
     void recusaSaqueSemData() {
         assertThrows(IllegalArgumentException.class, () -> zoe.sacar(BigDecimal.ONE, null));
+    }
+
+    @Test
+    void cadastroInvalidoNaoConsomeNumero() {
+        assertThrows(IllegalArgumentException.class, () -> banco.cadastrar("Lia", "lia", "Inválida"));
+        var conta = banco.cadastrar(" Lia ", " LIA ", "Corrente");
+        assertEquals(1003, conta.getNumero());
+        assertEquals("lia", conta.getChave());
+        assertEquals("Lia", conta.getNome());
+    }
+
+    @Test
+    void recusaPixEntreBancosSemDebitarOrigem() {
+        var externa = new Banco().cadastrar("Bia", "bia", "Corrente");
+        assertThrows(IllegalArgumentException.class, () -> zoe.enviarPix(externa, BigDecimal.TEN, DATA));
+        assertEquals(new BigDecimal("500.00"), zoe.getSaldo());
+        assertTrue(externa.getExtrato().isEmpty());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"zoe,theo,2000.00", "theo,zoe,500.00"})
+    void permiteLimiteExatoERecusaUmCentavoAMais(String origem, String destino, BigDecimal limite) {
+        banco.operar("DEPOSITO", origem, "", "3000", DATA);
+        var de = banco.buscar(origem);
+        var para = banco.buscar(destino);
+        var total = de.getSaldo().add(para.getSaldo());
+        var excesso = limite.add(new BigDecimal("0.01"));
+        assertThrows(IllegalArgumentException.class, () -> de.validarPix(para, excesso));
+        assertThrows(IllegalArgumentException.class, () -> de.enviarPix(para, excesso, DATA));
+        de.enviarPix(para, limite, DATA);
+        assertEquals(total, de.getSaldo().add(para.getSaldo()));
+        assertEquals(limite, para.getExtrato().get(1).valor());
+    }
+
+    @Test
+    void historicoEExtratoSaoCopiasImutaveis() {
+        var eventos = banco.getEventos();
+        var extrato = zoe.getExtrato();
+        assertThrows(UnsupportedOperationException.class, eventos::clear);
+        assertThrows(UnsupportedOperationException.class, extrato::clear);
+        zoe.sacar(BigDecimal.ONE, DATA);
+        assertEquals(4, eventos.size());
+        assertEquals(1, extrato.size());
+        assertEquals(new BigDecimal("500.00"), extrato.get(0).saldoApos());
     }
 }

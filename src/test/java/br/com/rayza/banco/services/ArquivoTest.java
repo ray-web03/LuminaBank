@@ -90,4 +90,27 @@ class ArquivoTest {
         assertThrows(IOException.class, arquivo::carregar);
         assertEquals("inválido", Files.readString(dados));
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"DEPOSITO|zoe||1|data-inválida", "PIX|zoe|theo|1",
+            "OUTRA|zoe||1|2025-05-10T12:30", "CONTA|Ana|ZOE|Corrente"})
+    void recusaLinhaCorrompidaSemReescreverArquivo(String linha) throws IOException {
+        String texto = CADASTROS + linha;
+        Files.writeString(dados, texto);
+        assertThrows(IOException.class, arquivo::carregar);
+        assertEquals(texto, Files.readString(dados));
+    }
+
+    @Test
+    void reabrirDuasVezesNaoDuplicaPix() throws IOException {
+        var banco = arquivo.carregar();
+        banco.operar("PIX", "zoe", "theo", "0,01", DATA);
+        arquivo.salvar(banco);
+        arquivo.salvar(arquivo.carregar());
+        var copia = arquivo.carregar();
+        assertEquals(banco.getEventos(), copia.getEventos());
+        assertEquals(5, copia.getEventos().size());
+        assertEquals(2, copia.buscar("zoe").getExtrato().size());
+        assertEquals(new BigDecimal("100.01"), copia.buscar("theo").getSaldo());
+    }
 }
