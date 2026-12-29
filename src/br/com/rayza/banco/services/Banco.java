@@ -21,20 +21,12 @@ public class Banco {
         throw new IllegalArgumentException("Chave fictícia não encontrada.");
     }
 
-    // Busca uma conta pelo número
     public Conta buscarPorNumero(String numero) {
-
+        String procurado = numero.trim();
         for (Conta conta : contas) {
-
-            if (String.valueOf(conta.getNumero()).equals(numero.trim())) {
-                return conta;
-            }
-
+            if (String.valueOf(conta.getNumero()).equals(procurado)) return conta;
         }
-
-        throw new IllegalArgumentException(
-                "Número de conta não encontrado."
-        );
+        throw new IllegalArgumentException("Número de conta não encontrado.");
     }
 
     public Conta entrar(String numero, String codigo) {

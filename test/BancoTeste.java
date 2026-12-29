@@ -60,6 +60,14 @@ public class BancoTeste {
         banco.operar("PIX","zoe","luna","2000",hoje);
         banco.operar("SAQUE","luna","","2000",hoje);
         conferir(c.getSaldo().signum()==0,"Pix no limite e saque total");
+        Conta destinatario = banco.buscarPorNumero(" 1002 ");
+        conferir(destinatario == b, "Busca pelo número com espaços");
+        recusar(() -> banco.buscarPorNumero("9999"), "Número inexistente");
+        recusar(() -> banco.buscarPorNumero(""), "Número vazio");
+        banco.operar("PIX", a.getChave(), destinatario.getChave(), "0,01", hoje);
+        conferir(a.getSaldo().equals(Dinheiro.ler("1474,49")) && b.getSaldo().equals(Dinheiro.ler("725,51")),
+                "Pix de um centavo por número da conta");
+
         int eventosAntes = banco.getEventos().size();
         a.depositar(Dinheiro.ler("10"), hoje);
         a.sacar(Dinheiro.ler("2"), hoje);
