@@ -1,6 +1,6 @@
 # Lúmina Bank
 
-Simulador de operações bancárias em Java com janelas personalizadas em Swing (`JDialog`). O projeto explora orientação a objetos, validação de entradas, operações decimais com BigDecimal e leitura e escrita de arquivos. Desenvolvido com auxílio de IA para estudo.
+Simulador de operações bancárias em Java com janelas personalizadas em Swing (`JDialog`). O projeto explora orientação a objetos, validação de entradas, operações decimais com BigDecimal e leitura e escrita de arquivos.
 
 ## Executar no IntelliJ IDEA
 
