@@ -2,7 +2,7 @@
 
 ## 1. Onde ficam as contas?
 
-Abra services/Banco.java. Imagine que o banco acabou de abrir e ainda não cadastrou ninguém.
+Abra [Banco.java](src/main/java/br/com/rayza/banco/services/Banco.java). Imagine que o banco acabou de abrir e ainda não cadastrou ninguém.
 
 ```java
 private final List<Conta> contas = new ArrayList<>();
@@ -42,7 +42,15 @@ Leia os métodos nesta ordem.
 
 Em ContaPoupanca.java, altere temporariamente a constante `LIMITE_PIX` para `new BigDecimal("300.00")`. Entre na conta do Theo e deposite 600. Tente enviar 301 para Zoe e depois 300. Explique por que a primeira transferência foi recusada mesmo havendo saldo. Restaure o limite para 500.
 
-Em `BancoTeste.java`, procure o teste de Pix de valor zero. Como exercício, use `recusar` para verificar se `banco.buscarPorNumero("abc")` rejeita o texto. Com essa verificação extra, o total deve passar de 37 para 38.
+### Como ler um teste JUnit 5
+
+Abra [BancoTest.java](src/test/java/br/com/rayza/banco/services/BancoTest.java). Antes de cada caso, `@BeforeEach` cria contas novas. Assim, um saque em um teste não afeta o saldo disponível no próximo.
+
+Em `transfereUmCentavoPorNumero`, observe como o teste encontra o destinatário, executa o Pix e compara os dois saldos com `assertEquals`. Já `assertThrows` verifica se uma operação inválida lança a exceção esperada.
+
+Procure `recusaNumeroInexistente`. A anotação `@ParameterizedTest` repete o mesmo teste para cada entrada de `@ValueSource`. Como exercício, adicione `"1001a"` à lista e execute a classe pelo triângulo verde. O JUnit deve mostrar mais um caso aprovado.
+
+Em [ArquivoTest.java](src/test/java/br/com/rayza/banco/services/ArquivoTest.java), `@TempDir` fornece uma pasta temporária para testar a gravação e a leitura sem alterar os dados do simulador.
 
 ## 5. Perguntas para treinar
 

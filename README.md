@@ -4,11 +4,25 @@ Simulador de operações bancárias em Java com janelas personalizadas em Swing 
 
 ## Executar no IntelliJ IDEA
 
-1. Clone o repositório com `git clone https://github.com/ray-web03/LuminaBank.git` ou extraia o ZIP. Abra no IntelliJ a pasta que contém este README.
-2. Use um JDK completo 17 ou superior, com suporte a janelas. O JDK 25 também serve.
-3. Se necessário, clique com o botão direito em src e escolha **Mark Directory as → Sources Root**. Marque test como **Test Sources Root**.
-4. Em src, abra br.com.rayza.banco.main → SimuladorBancario.java. Clique no triângulo verde ao lado de main. A interface abre em janelas do sistema.
-5. Para testar as regras, execute separadamente o main de test/BancoTeste.java. O teste cria arquivos temporários próprios. A saída esperada é `37 testes passaram.`
+1. Use um JDK 17 ou superior, com suporte a janelas. O projeto foi testado com o JDK 25 e compila para Java 17.
+2. Clone com `git clone https://github.com/ray-web03/LuminaBank.git` ou extraia o ZIP. Abra a pasta que contém o [pom.xml](pom.xml).
+3. Se o IntelliJ oferecer **Load Maven Project**, selecione essa opção e aguarde a sincronização. A primeira execução precisa de internet para baixar as dependências.
+4. Em `src/main/java`, abra [SimuladorBancario.java](src/main/java/br/com/rayza/banco/main/SimuladorBancario.java) e clique no triângulo verde ao lado de `main`.
+5. Para executar os testes no Windows, selecione a pasta `src/test/java` no painel **Project** e pressione **Ctrl+Shift+F10**. Também é possível executar um método de teste pelo triângulo verde.
+
+## Maven e JUnit 5
+
+O Maven Wrapper baixa a versão configurada do Maven. Na raiz do projeto, use o PowerShell com o JDK disponível no PATH ou em JAVA_HOME.
+
+```powershell
+.\mvnw.cmd test
+.\mvnw.cmd clean verify
+java -jar target/lumina-bank.jar
+```
+
+O primeiro comando executa os testes. O segundo recompila, repete os testes e gera o JAR que o terceiro abre. No Linux e no macOS, substitua `.\mvnw.cmd` por `./mvnw`.
+
+Os [72 casos de teste](src/test/java/br/com/rayza/banco) verificam cadastro, operações, histórico e valores monetários. Os testes de arquivo usam diretórios temporários. O Maven gera relatórios em `target/surefire-reports`.
 
 ## Demonstração
 
