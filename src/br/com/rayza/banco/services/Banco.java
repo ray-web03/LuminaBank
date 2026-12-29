@@ -10,9 +10,9 @@ import java.math.BigDecimal;
 
 public class Banco {
     private final List<Conta> contas = new ArrayList<>();
-    private final List<String> eventos = new ArrayList<>();
+    private final Historico historico = new Historico();
 
-    public List<String> getEventos() { return List.copyOf(eventos); }
+    public List<String> getEventos() { return historico.eventos(); }
 
     public Conta buscar(String chave) {
         for (Conta conta : contas) {
@@ -57,12 +57,12 @@ public class Banco {
         int numero = 1001 + contas.size();
         Cliente cliente = new Cliente(nome.trim());
         Conta nova = switch (tipo) {
-            case "Corrente" -> new ContaCorrente(numero, cliente, apelido);
-            case "Poupança" -> new ContaPoupanca(numero, cliente, apelido);
+            case "Corrente" -> new ContaCorrente(numero, cliente, apelido, historico);
+            case "Poupança" -> new ContaPoupanca(numero, cliente, apelido, historico);
             default -> throw new IllegalArgumentException("Tipo de conta inválido.");
         };
         contas.add(nova);
-        eventos.add("CONTA|" + cliente.getNome() + "|" + apelido + "|" + tipo);
+        historico.registrarCadastro(nova);
         return nova;
     }
 
@@ -76,7 +76,5 @@ public class Banco {
             case "PIX" -> conta.enviarPix(buscar(destino), valor, data);
             default -> throw new IllegalArgumentException("Operação desconhecida.");
         }
-        String chaveDestino = acao.equals("PIX") ? destino.trim().toLowerCase(Locale.ROOT) : "";
-        eventos.add(acao + "|" + conta.getChave() + "|" + chaveDestino + "|" + valor + "|" + data);
     }
 }

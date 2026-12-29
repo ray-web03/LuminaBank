@@ -54,6 +54,13 @@ public class BancoTeste {
         banco.operar("PIX","zoe","luna","2000",hoje);
         banco.operar("SAQUE","luna","","2000",hoje);
         conferir(c.getSaldo().signum()==0,"Pix no limite e saque total");
+        int eventosAntes = banco.getEventos().size();
+        a.depositar(Dinheiro.ler("10"), hoje);
+        a.sacar(Dinheiro.ler("2"), hoje);
+        a.enviarPix(b, Dinheiro.ler("3"), hoje);
+        conferir(banco.getEventos().size() == eventosAntes + 3, "Um evento por operação direta");
+        recusar(() -> a.depositar(new java.math.BigDecimal("1000000000"), hoje), "Depósito fora do formato do arquivo");
+        recusar(() -> a.sacar(Dinheiro.ler("1"), null), "Data ausente");
         arquivo.salvar(banco);
         Banco reaberto = arquivo.carregar();
         for (Conta conta : new Conta[]{a,b,c}) {

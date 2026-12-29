@@ -12,7 +12,10 @@ public abstract class Conta {
     private BigDecimal saldo = new BigDecimal("0.00");
     private final List<Movimentacao> extrato = new ArrayList<>();
 
-    protected Conta(int numero, Cliente titular, String chave) {
+    private final Historico historico;
+
+    protected Conta(int numero, Cliente titular, String chave, Historico historico) {
+        this.historico = historico;
         this.numero = numero;
         this.titular = titular;
         this.chave = chave;
@@ -27,8 +30,8 @@ public abstract class Conta {
     public abstract BigDecimal limitePix();
 
     private void validarValor(BigDecimal valor) {
-        if (valor.signum() <= 0 || valor.scale() > 2)
-            throw new IllegalArgumentException("Informe um valor positivo com até duas casas decimais.");
+        if (valor.signum() <= 0 || valor.scale() > 2 || valor.precision() - (long) valor.scale() > 9)
+            throw new IllegalArgumentException("Informe um valor positivo com até 9 dígitos inteiros e duas casas decimais.");
     }
 
     private void validarSaida(BigDecimal valor) {
@@ -38,28 +41,38 @@ public abstract class Conta {
     }
 
     private void registrar(LocalDateTime data, String descricao, BigDecimal valor) {
+        if (data == null) throw new IllegalArgumentException("Informe a data da operação.");
+        valor = valor.setScale(2);
         saldo = saldo.add(valor);
         extrato.add(new Movimentacao(data, descricao, valor, saldo));
+    }
+
+    private void gravarEvento(String acao, String destino, BigDecimal valor, LocalDateTime data) {
+        if (historico != null)
+            historico.registrar(acao + "|" + chave + "|" + destino + "|" + valor.toPlainString() + "|" + data);
     }
 
     public void depositar(BigDecimal valor, LocalDateTime data) {
         validarValor(valor);
         registrar(data, "Depósito", valor);
+        gravarEvento("DEPOSITO", "", valor, data);
     }
 
     public void sacar(BigDecimal valor, LocalDateTime data) {
         validarSaida(valor);
         registrar(data, "Saque", valor.negate());
+        gravarEvento("SAQUE", "", valor, data);
     }
 
     public void enviarPix(Conta destino, BigDecimal valor, LocalDateTime data) {
         // Valide tudo antes de lançar o débito e o crédito.
-        if (destino == null || destino == this)
+        if (destino == null || destino == this || destino.historico != historico)
             throw new IllegalArgumentException("Selecione outra conta válida.");
         validarSaida(valor);
         if (valor.compareTo(limitePix()) > 0)
             throw new IllegalArgumentException("Valor acima do limite por Pix desta conta.");
         registrar(data, "Pix para " + destino.getNome() + " #" + destino.numero, valor.negate());
         destino.registrar(data, "Pix de " + getNome() + " #" + numero, valor);
+        gravarEvento("PIX", destino.chave, valor, data);
     }
 }

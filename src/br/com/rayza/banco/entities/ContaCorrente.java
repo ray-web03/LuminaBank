@@ -4,7 +4,11 @@ import java.math.BigDecimal;
 
 public class ContaCorrente extends Conta {
     public ContaCorrente(int numero, Cliente titular, String chave) {
-        super(numero, titular, chave);
+        this(numero, titular, chave, null);
+    }
+
+    public ContaCorrente(int numero, Cliente titular, String chave, Historico historico) {
+        super(numero, titular, chave, historico);
     }
 
     @Override
