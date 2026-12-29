@@ -1,0 +1,75 @@
+import br.com.rayza.banco.services.*;
+import br.com.rayza.banco.entities.*;
+import br.com.rayza.banco.utils.Dinheiro;
+import java.nio.file.*;
+import java.time.LocalDateTime;
+
+public class BancoTeste {
+    private static int total;
+    static void conferir(boolean passou, String caso) {
+        if (!passou) throw new AssertionError(caso);
+        System.out.println(++total + " OK | " + caso);
+    }
+
+    static void recusar(Runnable tarefa, String caso) {
+        try {
+            tarefa.run();
+            throw new AssertionError(caso);
+        } catch (IllegalArgumentException esperado) {
+            conferir(true, caso);
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        Path pasta = Files.createTempDirectory("teste-lumina");
+        Path dados = pasta.resolve("teste.txt");
+        Arquivo arquivo = new Arquivo(dados);
+        Banco banco = arquivo.carregar();
+        Conta a = banco.entrar("1001", "1234");
+        Conta b = banco.buscar("THEO");
+        LocalDateTime hoje = LocalDateTime.now();
+        conferir(a.getNome().equals("Zoe") && b.getNumero() == 1002, "Contas iniciais");
+        recusar(() -> banco.entrar("1001","1235"), "Código inválido");
+        recusar(() -> banco.entrar("3000","1234"), "Conta inexistente");
+        recusar(() -> banco.cadastrar("Theo","ZOE","Corrente"), "Chave duplicada");
+        recusar(() -> banco.cadastrar("Luna","a|b","Corrente"), "Chave inválida");
+        Conta c = banco.cadastrar("Luna","luna","Poupança");
+        conferir(c.getNumero() == 1003 && c.getSaldo().signum() == 0, "Cadastro");
+        int antes = banco.getEventos().size();
+        recusar(() -> banco.operar("PIX","zoe","zoe","1",hoje), "Pix para si");
+        recusar(() -> banco.operar("PIX","zoe","xyz","1",hoje), "Destino desconhecido");
+        recusar(() -> banco.operar("SAQUE","zoe","","501",hoje), "Saldo insuficiente");
+        recusar(() -> banco.operar("DEPOSITO","zoe","","0",hoje), "Zero");
+        recusar(() -> banco.operar("PIX","zoe","theo","-5",hoje), "Negativo");
+        recusar(() -> Dinheiro.ler("1.005"), "Casas em excesso");
+        recusar(() -> Dinheiro.ler("abc"), "Valor não numérico");
+        conferir(antes == banco.getEventos().size() && a.getExtrato().size()==1, "Recusas sem lançamentos");
+        banco.operar("PIX","zoe","theo","25,50",hoje);
+        conferir(a.getSaldo().equals(Dinheiro.ler("474.50")) && b.getSaldo().equals(Dinheiro.ler("125,50")), "Pix com centavos");
+        conferir(a.getExtrato().get(1).valor().negate().equals(b.getExtrato().get(1).valor()), "Lançamentos opostos");
+        banco.operar("DEPOSITO","theo","","600",hoje);
+        recusar(() -> banco.operar("PIX","theo","zoe","501",hoje), "Limite da poupança");
+        banco.operar("DEPOSITO","zoe","","3000",hoje);
+        recusar(() -> banco.operar("PIX","zoe","theo","2001",hoje), "Limite da corrente");
+        banco.operar("PIX","zoe","luna","2000",hoje);
+        banco.operar("SAQUE","luna","","2000",hoje);
+        conferir(c.getSaldo().signum()==0,"Pix no limite e saque total");
+        arquivo.salvar(banco);
+        Banco reaberto = arquivo.carregar();
+        for (Conta conta : new Conta[]{a,b,c}) {
+            Conta copia = reaberto.buscar(conta.getChave());
+            conferir(copia.getSaldo().equals(conta.getSaldo()) && copia.getExtrato().equals(conta.getExtrato()),
+                    "Recuperação de " + conta.getNome());
+        }
+        Files.writeString(dados,"inválido");
+        try {
+            arquivo.carregar();
+            throw new AssertionError("Arquivo inválido aceito");
+        } catch (java.io.IOException esperado) {
+            conferir(Files.readString(dados).equals("inválido"), "Arquivo inválido preservado");
+        }
+        Files.delete(dados);
+        Files.delete(pasta);
+        System.out.println(total + " testes passaram.");
+    }
+}
