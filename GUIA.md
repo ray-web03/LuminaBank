@@ -9,7 +9,7 @@ private final List<Conta> contas = new ArrayList<>();
 ```
 
 - List define o que uma lista permite fazer, como adicionar, percorrer e consultar elementos.
-- <Conta> diz ao compilador que os elementos devem ser do tipo Conta ou de uma subclasse.
+- `<Conta>` diz ao compilador que os elementos devem ser do tipo Conta ou de uma subclasse.
 - ArrayList é a implementação concreta que cresce conforme você adiciona contas.
 - final mantém a referência à mesma lista. Ainda podemos adicionar elementos com contas.add(nova).
 
@@ -29,18 +29,20 @@ Experimento: tente sacar 600 na conta inicial da Zoe. Veja se apareceu uma linha
 
 Leia os métodos nesta ordem.
 
-1. SimuladorBancario.pix pede a chave, procura o destinatário e solicita confirmação. Cancelar retorna antes de movimentar dinheiro.
+1. `SimuladorBancario.pix` localiza o destinatário pela chave ou pelo número. `Conta.validarPix` confere o valor, o saldo e o limite antes de mostrar a confirmação. Cancelar retorna antes de movimentar dinheiro.
 2. Banco.operar usa Dinheiro.ler para ler o valor decimal. O texto 25,50 vira 25.50, com precisão de centavos.
-3. Conta.enviarPix verifica o destinatário, o saldo e o limite. A regra muda de acordo com o tipo de conta. Assim como Cidadao estende Pessoa no Meu Tempo, ContaCorrente e ContaPoupanca estendem Conta. Cada classe implementa limitePix de um jeito. Isso é polimorfismo.
+3. Conta.enviarPix verifica o destinatário, o saldo e o limite. A regra muda de acordo com o tipo de conta. `ContaCorrente` e `ContaPoupanca` estendem `Conta`. Cada classe implementa limitePix de um jeito. Isso é polimorfismo.
 4. registrar soma um valor negativo na origem e um positivo no destino. BigDecimal é imutável. Por isso atribuímos o resultado de saldo.add(valor) de volta a saldo.
 5. Cada lado cria uma Movimentacao. Um record reúne os dados de cada lançamento. O saldo registrado naquele instante não muda quando outra operação acontece.
-6. Arquivo.salvar grava os eventos em disco. Arquivo.carregar os repete em ordem para reconstruir as contas na próxima execução. Cada Pix é salvo uma única vez porque a própria transferência cria as duas movimentações.
+6. `Conta.gravarEvento` registra um único Pix no `Historico` compartilhado pelas contas do banco. Assim, até uma chamada direta a `enviarPix` entra na próxima gravação.
+7. `SimuladorBancario.salvar` chama `Arquivo.salvar` em segundo plano com `SwingWorker`. A janela de espera impede outra operação até o fim da gravação.
+8. Ao reabrir o simulador, `Arquivo.carregar` chama `Banco.restaurar` para reconstruir os saldos. Um Pix antigo continua no extrato mesmo que o limite tenha diminuído. O simulador ainda verifica se havia saldo para a transferência.
 
 ## 4. Faça uma alteração sua
 
-Em ContaPoupanca.java, altere temporariamente o limite para 300. Entre na conta do Theo e deposite 600. Tente enviar 301 para Zoe e depois 300. Explique por que a primeira transferência foi recusada mesmo havendo saldo. Restaure o limite para 500.
+Em ContaPoupanca.java, altere temporariamente a constante `LIMITE_PIX` para `new BigDecimal("300.00")`. Entre na conta do Theo e deposite 600. Tente enviar 301 para Zoe e depois 300. Explique por que a primeira transferência foi recusada mesmo havendo saldo. Restaure o limite para 500.
 
-Agora acrescente em BancoTeste.java um teste de Pix de valor zero. Use o teste de Pix negativo como referência e execute novamente. O total deve subir para 24.
+Em `BancoTeste.java`, procure o teste de Pix de valor zero. Como exercício, use `recusar` para verificar se `banco.buscarPorNumero("abc")` rejeita o texto. Com essa verificação extra, o total deve passar de 37 para 38.
 
 ## 5. Perguntas para treinar
 
