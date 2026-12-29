@@ -1,6 +1,8 @@
 package br.com.rayza.banco.main;
 
 import br.com.rayza.banco.entities.Conta;
+import br.com.rayza.banco.entities.ContaCorrente;
+import br.com.rayza.banco.entities.ContaPoupanca;
 import br.com.rayza.banco.services.Arquivo;
 import br.com.rayza.banco.services.Banco;
 import br.com.rayza.banco.utils.Dinheiro;
@@ -78,7 +80,9 @@ public class SimuladorBancario {
         if (nome == null) return;
         String chave = Tela.pedir("Sua chave Pix", "Use um apelido de 3 a 20 caracteres. Exemplo: luna.");
         if (chave == null) return;
-        int tipo = Tela.menu("Qual tipo de conta?", "Limite por Pix simulado de R$ 2.000 na corrente e R$ 500 na poupança.",
+        int tipo = Tela.menu("Qual tipo de conta?",
+                "Limite por Pix simulado de " + Dinheiro.formatar(ContaCorrente.LIMITE_PIX)
+                        + " na corrente e " + Dinheiro.formatar(ContaPoupanca.LIMITE_PIX) + " na poupança.",
                 "Corrente", "Poupança", "Cancelar");
         if (tipo != 0 && tipo != 1) return;
         Conta nova = banco.cadastrar(nome, chave, tipo == 0 ? "Corrente" : "Poupança");

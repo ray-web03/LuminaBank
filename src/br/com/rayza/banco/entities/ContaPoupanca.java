@@ -3,6 +3,8 @@ package br.com.rayza.banco.entities;
 import java.math.BigDecimal;
 
 public class ContaPoupanca extends Conta {
+    public static final BigDecimal LIMITE_PIX = new BigDecimal("500.00");
+
     public ContaPoupanca(int numero, Cliente titular, String chave) {
         this(numero, titular, chave, null);
     }
@@ -16,5 +18,5 @@ public class ContaPoupanca extends Conta {
 
     // Regra fictícia deste simulador.
     @Override
-    public BigDecimal limitePix() { return new BigDecimal("500.00"); }
+    public BigDecimal limitePix() { return LIMITE_PIX; }
 }
